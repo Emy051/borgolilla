@@ -57,6 +57,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tabs .in{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 .tabs a{flex:none;padding:13px 14px 11px;text-decoration:none;color:var(--muted);font-weight:700;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap}
 .tabs a[aria-current="page"]{color:var(--felt);border-bottom-color:var(--felt)}
+.tabs a .bd{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;margin-left:6px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:800;line-height:1;vertical-align:1px}
 
 main{padding-block:22px 64px}
 .stack{display:flex;flex-direction:column;gap:18px}
@@ -134,6 +135,7 @@ textarea{min-height:76px;resize:vertical}
 .t-red{background:linear-gradient(135deg,var(--t-red),var(--t-red2))}
 .footbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 18px;border-radius:999px;background:var(--felt-deep);color:#fff;font-weight:700;font-size:13px}
 .footbar span{display:flex;gap:8px;align-items:center}
+.footbar a{color:#fff;text-decoration:underline}
 .footbar i{width:12px;height:12px;border-radius:50%;background:#fff;display:inline-block}
 @media (max-width:380px){.facts{grid-template-columns:1fr}.hero .cup{width:60px;height:80px}}
 
@@ -713,7 +715,9 @@ function render(){
 }
 function renderInner(){
   const tab = ui.tab;
-  $('#tabs').innerHTML = visibleTabs().map(([k,l])=>`<a href="#${k}" ${k===tab?'aria-current="page"':''}>${l}</a>`).join('');
+  const pendingRegs = (!RO && S.ready) ? regList().filter(r=>r.status!=='accettata').length : 0;
+  $('#tabs').innerHTML = visibleTabs().map(([k,l])=>`<a href="#${k}" ${k===tab?'aria-current="page"':''}>${l}${k==='iscrizioni' && pendingRegs ? `<span class="bd" aria-label="${pendingRegs} da approvare">${pendingRegs}</span>` : ''}</a>`).join('');
+  try{ if(navigator.setAppBadge){ if(pendingRegs) navigator.setAppBadge(pendingRegs); else navigator.clearAppBadge(); } }catch(_){}
   const hl = $('#hdr-logo'); const want = (S.logo && /^data:image\//.test(S.logo)) ? S.logo : DEFAULT_LOGO; if(hl.getAttribute('src')!==want) hl.src = want;
   $('#hdr-sub').textContent = 'Calcio balilla · Borgoricco';
   const v = $('#view');
@@ -787,7 +791,7 @@ function viewHome(){
   const leader = list[0];
   h += `<div class="pair">
     <div class="mini"><header class="h-gold">${HI.star}Classifica</header><div class="body">${CUP('cupmini')}<div>${leader ? `<b>${esc(leader.name)}</b><small>In testa con ${leader.pts} punti</small>` : `<b>Ancora vuota</b><small>Si riempie con i risultati</small>`}</div></div><button class="go" data-go="classifica">Apri classifica ›</button></div>
-    <div class="mini"><header class="h-silver">${HI.star}Iscrizioni</header><div class="body">${CUP('cupmini')}<div>${RO ? `<b>${S.config.regOpen===false?'Chiuse':'Aperte'}</b><small>${regs.length} iscritti finora</small>` : `<b>${waiting ? `${waiting} da approvare` : (S.config.regOpen===false?'Chiuse':'Aperte')}</b><small>${regs.length} iscrizioni ricevute</small>`}</div></div><button class="go" data-go="iscrizioni">${RO?'Iscriviti':'Apri iscrizioni'} ›</button></div>
+    <div class="mini"><header class="h-silver">${HI.star}Iscrizioni</header><div class="body">${CUP('cupmini')}<div>${RO ? `<b>${S.config.regOpen===false?'Chiuse':'Aperte'}</b><small>${regs.length} iscritti finora</small>` : `<b${waiting?' style="color:var(--red)"':''}>${waiting ? `${waiting} da approvare` : (S.config.regOpen===false?'Chiuse':'Aperte')}</b><small>${regs.length} iscrizioni ricevute</small>`}</div></div><button class="go" data-go="iscrizioni">${RO?'Iscriviti':'Apri iscrizioni'} ›</button></div>
   </div>`;
   h += `<div class="mini"><header class="h-sky">${HI.cal}Prossima partita</header><div class="nextm">${nm ? `<div class="note" style="margin-bottom:6px">${esc(nm.where)}</div><div class="vs"><span>${esc(tname(t,nm.m.a))}</span><i>VS</i><span>${esc(tname(t,nm.m.b))}</span></div>` : (t && t.status==='done' ? 'Torneo concluso' : t ? (t.format==='gs' && !t.bracket ? (t.playoff ? 'Spareggi finiti: genera Gold e Silver' : 'Gironi finiti: genera gli spareggi') : t.q && !t.bracket ? 'Gironi finiti: genera il tabellone' : 'Nessuna partita in attesa') : 'Calendario non ancora generato')}</div>${t ? `<button class="go" data-act="open-t" data-id="${t.id}">Vai alle partite ›</button>` : '<div style="height:10px"></div>'}</div>`;
   const tiles = [
